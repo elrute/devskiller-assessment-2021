@@ -7,8 +7,25 @@ namespace FilterAndRank
     {
         public static IList<Person> FilterByCountryWithRank(IList<Person> people, IList<string> countries, int minRank, int maxRank, int maxCount)
         {
-            // TODO: write your solution here.  Do not change the method signature in any way, or validation of your solution will fail.
-            return people.Take(maxCount).ToList();            
-        }
+            var normalizedCountries = countries.Select(d => d.ToLower());//I keep this appart to do it only once per country.
+                                                                         //It could be researched (with more time) if linq is clever enough internally, if you lowercase in every comparison.
+                                                                         //Since this creates a new list, depending on the expected length, this might be an issue
+                                                                         //We could use also ConvertAll here
+
+            var selected = people.Where(p => normalizedCountries.Contains(p.country.ToLower()) && p.ranking >= minRank && p.ranking <= maxRank)
+                .OrderBy(x => x.ranking)
+                .ThenBy(y => countries.IndexOf(y.country))
+                .ThenBy(z => z.name.ToLower());
+
+            if (selected.Count() > maxCount)
+            {
+                var lastRank = selected.ElementAt(maxCount - 1).ranking;
+                return selected.TakeWhile(n => n.ranking <= lastRank).ToList();
+            }
+            else
+            {
+                return selected.ToList();
+            }                           
+        }        
     }
 }
